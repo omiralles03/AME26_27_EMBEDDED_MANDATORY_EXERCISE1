@@ -159,7 +159,6 @@ int main() {
 
     float rotaryVal = 0.0f;
 
-    lcd.init();
     lcd.clear();
     lcd.setRGB(255, 255, 255);
 
