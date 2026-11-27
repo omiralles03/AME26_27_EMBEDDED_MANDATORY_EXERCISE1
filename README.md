@@ -209,11 +209,11 @@ Implemented in [Grove_LCD_RGB_Backlight.cpp](file:///C:/Users/Antho/Documents/Es
   - Text LCD controller (AiP31068L / HD44780-compatible): `0x7C` (7-bit `0x3E`)
   - RGB Backlight controller (PCA9632, Grove LCD v4.0): `0xC4` (7-bit `0x62`)
 - **Initialization**:
-  - Deferred from the global constructor into `lcd.init()` (called in `main()`, with a lazy `ensureInitialized()` guard on all public methods) so `ThisThread::sleep_for(50ms)` runs **after** the Mbed RTOS scheduler starts and power stabilizes.
-  - Executes the 3-step `LCD_FUNCTIONSET` (`0x20 | 0x10 | 0x08`) startup sequence (`4500 µs`, `150 µs`, `150 µs` delays), turns the display on, clears DDRAM, sets left-to-right entry mode, and initializes the RGB backlight registers.
+  - Set up with `LCD_2LINE` and `LCD_5x10DOTS`, although only 8 characters load properly from the 16 characters of each line.
 - **Display Format (16×2)** (`updateLCD` in `main.cpp`):
-  - **Row 0**: `<STATE> <TEMP>C <LUX>%` (e.g., `NORM  23.4C  80%`)
-  - **Row 1**: `Lo:<LOW>C Hi:<HIGH>C` (e.g., `Lo:10C Hi:25C`)
+  - **Row 0**: `<STATE> <TEMP>C`
+  - **Row 1**: `<LuxP>% <PWM>%`
+  - **Row 1-v2**: `SET LOW > <lowTresh>` or `SET HIGH > <highTresh>`
 
 ---
 
