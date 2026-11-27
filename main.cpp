@@ -35,18 +35,50 @@ const char* getStateName(AppState state) {
     return "UNK";
 }
 
-// LCD PRINT - UNUSED, LCD not working :(
-void updateLCD(AppState state, float luxPct, bool ledOn, float lowThresh, float highThresh) {
-    char line1[17];
-    char line2[17];
+void updateLCD(AppState state, float temp, float luxPct, float pwmPct, float lowThresh, float highThresh) {
+    char line1[9];
+    char line2[9];
 
-    // Row 0: Mode, Light %, and LED status
-    snprintf(line1, sizeof(line1), "%-6s L:%.0f%% %s", getStateName(state), luxPct, ledOn ? "ON " : "OFF");
-    
-    // Row 1: Thresholds
-    snprintf(line2, sizeof(line2), "Lo:%.0f%% Hi:%.0f%%", lowThresh, highThresh);
+    switch (state) {
+        case AppState::NORMAL:      lcd.setRGB(0, 255, 0);   break; // Green
+        case AppState::WARNING:     lcd.setRGB(255, 165, 0); break; // Orange
+        case AppState::ALARM:       lcd.setRGB(255, 0, 0);   break; // Red
+        case AppState::ACKNOWLEDGE: lcd.setRGB(180, 0, 255); break; // Purple
+        case AppState::SET_HIGH:
+        case AppState::SET_LOW:     lcd.setRGB(0, 150, 255); break; // Blue
+    }
 
-    lcd.clear();
+    if (state == AppState::SET_HIGH) {
+        snprintf(line1, sizeof(line1), "SET HIGH");
+        snprintf(line2, sizeof(line2), "> %4.1f C", highThresh);
+    } 
+    else if (state == AppState::SET_LOW) {
+        snprintf(line1, sizeof(line1), "SET LOW ");
+        snprintf(line2, sizeof(line2), "> %4.1f C", lowThresh);
+    }
+    else {
+        // Line1 > Monotoring (State + Temperature)
+        const char* st = "OK";
+        if (state == AppState::WARNING)     st = "WN";
+        if (state == AppState::ALARM)       st = "AL";
+        if (state == AppState::ACKNOWLEDGE) st = "AK";
+
+        snprintf(line1, sizeof(line1), "%s %4.1fC", st, temp);
+        snprintf(line2, sizeof(line2), "L%2.0f P%2.0f%%", luxPct, pwmPct);
+
+        // Line2 > every ~2s
+        // static int tickCount = 0;
+        // tickCount = (tickCount + 1) % 20;
+
+        // if (tickCount < 10) {
+        //     // Displays Light % and PWM %
+        //     snprintf(line2, sizeof(line2), "L%2.0f P%2.0f%%", luxPct, pwmPct);
+        // } else {
+        //     // Displays thresholds
+        //     snprintf(line2, sizeof(line2), "%2.0fC-%2.0fC ", lowThresh, highThresh);
+        // }
+    }
+
     lcd.locate(0, 0);
     lcd.print(line1);
     lcd.locate(0, 1);
@@ -138,7 +170,9 @@ int main() {
 
         // Convert lux to % scale
         // At 3.3V => maxLux ~= 155
-        float luxPercentage = (currentLux / 155.0f) * 100.0f;
+        //float luxPercentage = (currentLux / 155.0f) * 100.0f;
+        // At 5V => maxLux ~= 355
+        float luxPercentage = (currentLux / 355.0f) * 100.0f;
         // Clamp values
         if (luxPercentage > 100.0f) { 
             luxPercentage = 100.0f; 
@@ -227,7 +261,7 @@ int main() {
                upperThreshold,
                rotaryVal);
 
-        // updateLCD(currentState, luxPercentage, ledState, lowerThreshold, upperThreshold);
+        updateLCD(currentState, currentTemp, luxPercentage, dutyCycle * 100.0f, lowerThreshold, upperThreshold);
 
         ThisThread::sleep_for(200ms); // Avoid 100% CPU Usage
     }

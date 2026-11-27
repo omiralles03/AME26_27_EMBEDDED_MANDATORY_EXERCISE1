@@ -21,6 +21,7 @@ float Thermistor::read_kelvin() {
 float Thermistor::calculateResistance() {
   // ADCres = 65535 if you are using read_u16(), or 1.0 if you are using read()
   float ADCres = 1.0f;
+  ADCres = 5.0f / 3.3f; // When Reading at 5V
   float counts = _pin.read();
 
   // Avoid log error with r_therm <= 0
